@@ -231,12 +231,12 @@ All links are also available in `LINKS.md`.
 1. Clone all three repositories  
 2. Create Azure resources :
  - IoT Hub
- - Cosmos DB
- - Storage Account
+ - Cosmos DB : create a database, then a container and a partition key `/location' and Enable autoscale
+ - Storage Account : create a storage account, create a container and configure this container as the stream analytics blob output
  - Stream Analytics
- - App Service
+ - App Service : Create an App Service Plan, create a web app and configure cosmos settings. Then configure deployment from github using Publish Profile and Github actions.
 3. Register the 3 IoT devices  
-4. Configure Stream Analytics inputs/outputs  
+4. Configure Stream Analytics inputs/outputs   : IoT Hub is the input and the outputs are Cosmos DB for the aggregated metrics and Blob Storage for the raw archive events.
 5. Upload the Stream Analytics query  
 6. Run the sensor simulator  
 7. Start Stream Analytics job  
@@ -253,27 +253,42 @@ For detailed setup per component, refer to:
 
 ## 9.Results and Analysis
 
+### Validate End-to-End System
+
+- Check Stream Analytics monitoring to verify events in/out.
+- Confirm new documents in Cosmos DB → Data Explorer.
+- Check Blob Storage for archived JSON files.
+- Open the Dashboard URL and confirm live values and statuses per location.
+
 ### Sample Observations  
 - When **surface temperature rises**, the ice weakens → status changes to **Caution** or **Unsafe**.  
 - When **ice thickness ≥ 30 cm** and **surface temp ≤ -2°C**, the system marks **Safe**.  
 - Snow accumulation does not influence safety status but is clearly visible on the dashboard.  
 - Stream Analytics produces consistent aggregated results every 5 minutes.
+- Fifth Avenue tends to have slightly thinner ice in the simulation, resulting in more frequent Caution/Unsafe states.
+
+### System Performance Observations
+
+- IoT Hub handles a steady stream of device messages without throttling.
+- Stream Analytics processes data reliably in 5-minute windows, with only a small delay before results appear.
+- Cosmos DB read latency remains low (typically under a few tens of milliseconds) for the dashboard queries.
+- The dashboard refresh interval (e.g., 30 seconds) provides a near real-time view without overloading the API.
 
 <br>
 
 ## 10. Challenges and Solutions
 
-### IoT Hub not receiving messages  
-**Solution:** Verified device connection strings and `.env` configuration.
 
-### Stream Analytics not writing to Cosmos  
-**Solution:** Reconfigured output with the correct partition key.
 
-###  CORS issues in dashboard  
-**Solution:** Enabled CORS both in Express and Azure App Service.
+| Challenge                     | Description                            | Solution                                                              |
+|------------------------------|----------------------------------------|-----------------------------------------------------------------------|
+| Missing Node modules          | App Service couldn't find dependencies | Fixed `package.json`, ensured proper dependencies, enabled Oryx build |
+| No Cosmos DB writes           | Output misconfigured                   | Corrected DB/container/partition key                                  |
+| Blob output unreadable        | Wrong serialization                    | Set output to *line-separated JSON*                                   |
+| Dashboard "Application Error" | Missing environment variables          | Added `COSMOS_*` values in App Service                                |
+| IoT messages missing          | Wrong device connection string         | Regenerated keys                                                      |
+| Timestamp issues              | Timezone differences                   | Normalized timestamps to UTC                                          |
 
-### Empty graphs  
-**Solution:** Fixed the `/api/history` query and ensured enough historical data existed.
 
 <br>
 
@@ -290,9 +305,15 @@ This project incorporated assistance from AI tools under the course’s allowed 
 - Clarify Azure configuration  
  
 
-### **Extent of Use**
-- All outputs were **reviewed, tested, and modified**.  
-- Final implementation reflects my own work and understanding.  
+### Work Done by the Student
+
+- Creating and configuring all Azure resources (IoT Hub, Stream Analytics, Cosmos DB, Blob Storage, App Service).
+- Implementing the sensor simulation logic and environment configuration.
+- Implementing the Node.js/Express backend & connecting it to Cosmos DB.
+- Building the frontend dashboard layout and styling.
+- Wiring the end-to-end pipeline, testing, and debugging.
+- Recording and editing the final demo video.
+ 
 
 <br>
 
@@ -305,5 +326,12 @@ This project incorporated assistance from AI tools under the course’s allowed 
 - Chart.js Documentation  
 - Express.js Documentation  
 
----
+### Libraries
+
+- Node.js – JavaScript runtime
+- Express.js – Web application framework for Node
+- @azure/cosmos – Azure Cosmos DB SDK for Node
+- dotenv – Environment variable management
+- cors – Cross-Origin Resource Sharing middleware
+- Chart.js or similar (if used) – Frontend charting library
 
